@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/customersFragment"
+        android:icon="@drawable/ic_customer"
+        android:title="Customers" />
+    <item
+        android:id="@+id/walkInfoFragment"
+        android:icon="@drawable/ic_walks"
+        android:title="Walks" />
+    <item
+        android:id="@+id/settingsFragment"
+        android:icon="@drawable/ic_settings"
+        android:title="Settings" />
+</menu>

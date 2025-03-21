@@ -1,0 +1,121 @@
+package com.example.pawpatrol.data.repository
+
+import androidx.room.withTransaction
+import com.example.pawpatrol.data.database.AppDatabase
+import com.example.pawpatrol.models.Customer
+import com.example.pawpatrol.models.Dog
+import com.example.pawpatrol.models.Walk
+import com.example.pawpatrol.models.WalkDogCrossRef
+import com.example.pawpatrol.models.WalkStatus
+import com.example.pawpatrol.models.WalkWithDogs
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class PawPatrolRepository @Inject constructor(
+    private val database: AppDatabase
+) : IPawPatrolRepository {
+
+    // Customer operations
+    override suspend fun insertCustomer(customer: Customer) {
+        database.customerDao().insert(customer)
+    }
+
+    override suspend fun updateCustomer(customer: Customer) {
+        database.customerDao().update(customer)
+    }
+
+    override suspend fun deleteCustomer(customer: Customer) {
+        database.customerDao().delete(customer)
+    }
+
+    override fun getCustomerByPhone(phone: String): Flow<Customer?> {
+        return database.customerDao().getCustomerByPhone(phone)
+    }
+
+    // Add these methods to your CustomerDao if they don't exist
+    override fun checkCustomerExists(phone: String): Flow<Boolean> {
+        return database.customerDao().getCustomerByPhone(phone).map { it != null }
+    }
+
+    override fun getAllCustomers(): Flow<List<Customer>> {
+        return database.customerDao().getAllCustomers()
+    }
+
+    override fun searchCustomers(query: String): Flow<List<Customer>> {
+        val searchQuery = "%$query%"
+        // Add this method to your CustomerDao
+        return database.customerDao().searchCustomers(searchQuery)
+    }
+
+    // Dog operations
+    override suspend fun insertDog(dog: Dog) {
+        database.dogDao().insertDog(dog)
+    }
+
+    override suspend fun updateDog(dog: Dog) {
+        database.dogDao().updateDog(dog)
+    }
+
+    override suspend fun deleteDog(dog: Dog) {
+        database.dogDao().deleteDog(dog)
+    }
+
+    override suspend fun getDogById(dogId: String): Dog? {
+        return database.dogDao().getDogById(dogId)
+    }
+
+    override fun getDogsByOwner(ownerPhone: String): Flow<List<Dog>> {
+        return database.dogDao().getDogsByOwner(ownerPhone)
+    }
+
+    override suspend fun getDogsByOwnerSync(ownerPhone: String): List<Dog> {
+        return database.dogDao().getDogsByOwnerSync(ownerPhone)
+    }
+
+    override suspend fun getDogsForCustomer(ownerPhone: String): List<Dog> {
+        return database.dogDao().getDogsByOwnerSync(ownerPhone)
+    }
+
+    override fun getAllDogs(): Flow<List<Dog>> {
+        return database.dogDao().getAllDogs()
+    }
+
+    // Walk operations
+    override suspend fun getWalkWithDogs(walkId: Long): WalkWithDogs? {
+        return database.walkDao().getWalkWithDogs(walkId)
+    }
+
+    override suspend fun insertWalk(walk: Walk): Long {
+        return database.walkDao().insertWalk(walk)
+    }
+
+    override suspend fun updateWalk(walk: Walk) {
+        database.walkDao().updateWalk(walk)
+    }
+
+    override suspend fun insertWalkDogCrossRefs(crossRefs: List<WalkDogCrossRef>) {
+        database.walkDao().insertWalkDogCrossRefs(crossRefs)
+    }
+
+    override fun getAllWalks(): Flow<List<Walk>> {
+        return database.walkDao().getAllWalks().map { walkWithDogsList ->
+            walkWithDogsList.map { it.walk }
+        }
+    }
+    
+    override fun getWalksByStatus(status: WalkStatus): Flow<List<Walk>> {
+        return database.walkDao().getWalksByStatus(status).map { walkWithDogsList ->
+            walkWithDogsList.map { it.walk }
+        }
+    }
+    
+    // Transaction support
+    override suspend fun runInTransaction(block: suspend () -> Unit) {
+        database.withTransaction {
+            block()
+        }
+    }
+}
