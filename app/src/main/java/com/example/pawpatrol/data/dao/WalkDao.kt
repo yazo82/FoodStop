@@ -22,6 +22,7 @@ interface WalkDao {
     @Update
     suspend fun updateWalk(walk: Walk)
     
+    // Add this method to your WalkDao interface
     @Delete
     suspend fun deleteWalk(walk: Walk)
     
@@ -32,8 +33,9 @@ interface WalkDao {
     suspend fun deleteWalkDogCrossRefsByWalkId(walkId: Long)
     
     @Transaction
+    // Add this method to your WalkDao
     @Query("SELECT * FROM walks WHERE walkId = :walkId")
-    suspend fun getWalkWithDogs(walkId: Long): WalkWithDogs?
+    suspend fun getWalkById(walkId: Long): WalkWithDogs?
     
     @Transaction
     @Query("SELECT * FROM walks WHERE status = :status ORDER BY walkDate, walkTime")

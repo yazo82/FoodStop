@@ -2,6 +2,7 @@ package com.example.pawpatrol.fragments
 
 import android.app.Dialog
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -9,6 +10,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
+import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -49,6 +51,9 @@ class WalkInfoFragment : Fragment() {
         binding.fabAddWalk.setOnClickListener {
             showScheduleWalkDialog()
         }
+        
+        // Add this method to handle completing walks
+        setupCompleteWalkButton()
     }
     
     private fun setupViewPager() {
@@ -164,6 +169,32 @@ class WalkInfoFragment : Fragment() {
                 0 -> WalkListFragment.newInstance(WalkStatus.SCHEDULED)
                 1 -> WalkListFragment.newInstance(WalkStatus.COMPLETED)
                 else -> WalkListFragment.newInstance(null) // All walks
+            }
+        }
+    }
+
+    // Add this new method to set up the complete walk button
+    private fun setupCompleteWalkButton() {
+        // This should be called from WalkListFragment when a walk is selected
+        childFragmentManager.setFragmentResultListener("selected_walk", viewLifecycleOwner) { _, bundle ->
+            val walkId = bundle.getString("walk_id")
+            if (walkId != null) {
+                binding.completeWalkButton.visibility = View.VISIBLE
+                binding.completeWalkButton.setOnClickListener {
+                    // Use the walkId from the fragment result
+                    viewModel.updateWalk(walkId, WalkStatus.COMPLETED)
+                    
+                    // Add a log to verify the action
+                    android.util.Log.d("WalkInfoFragment", "Marking walk $walkId as completed")
+                    
+                    // Show confirmation to the user
+                    android.widget.Toast.makeText(context, "Walk marked as completed", android.widget.Toast.LENGTH_SHORT).show()
+                    
+                    // Refresh the UI by switching to the completed tab
+                    binding.viewPager.currentItem = 1
+                }
+            } else {
+                binding.completeWalkButton.visibility = View.GONE
             }
         }
     }

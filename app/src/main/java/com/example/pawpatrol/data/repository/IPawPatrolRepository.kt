@@ -38,4 +38,9 @@ interface IPawPatrolRepository {
 
     // Transaction support
     suspend fun runInTransaction(block: suspend () -> Unit)
+    
+    // Add these methods to your interface
+    suspend fun getWalkById(walkId: Long): Walk?
+    suspend fun deleteWalk(walk: Walk)
+    suspend fun deleteWalkDogCrossRefsByWalkId(walkId: Long)
 }

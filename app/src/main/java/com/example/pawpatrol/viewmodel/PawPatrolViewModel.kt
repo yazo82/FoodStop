@@ -20,6 +20,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.asLiveData
+
+
 
 @HiltViewModel
 class PawPatrolViewModel @Inject constructor(
@@ -268,8 +272,7 @@ class PawPatrolViewModel @Inject constructor(
         }
     }
 
-    // Add these methods to your ViewModel class
-    
+
     fun getWalks() = repository.getAllWalks()
     
     fun updateWalk(walk: Walk) {
@@ -302,6 +305,46 @@ class PawPatrolViewModel @Inject constructor(
             Log.e("PawPatrolViewModel", "Error inserting walk-dog cross refs", e)
             throw e
         }
+    }
+    
+    // Add this method if it doesn't exist
+    fun updateWalk(walkId: String, status: WalkStatus) {
+        viewModelScope.launch {
+            try {
+                // Convert walkId to Long if needed
+                val walkIdLong = walkId.toLongOrNull() ?: return@launch
+                
+                // Get the current walk
+                val walk = repository.getWalkById(walkIdLong) ?: return@launch
+                
+                // Update the status
+                val updatedWalk = walk.copy(status = status)
+                repository.updateWalk(updatedWalk)
+                
+                // Log success
+                Log.d("PawPatrolViewModel", "Successfully updated walk $walkId to status $status")
+            } catch (e: Exception) {
+                Log.e("PawPatrolViewModel", "Error updating walk status: ${e.message}")
+            }
+        }
+    }
+
+    // Add this property to your ViewModel class
+    private val _walksData = MutableStateFlow<List<Walk>>(emptyList())
+    val walksData = _walksData.asStateFlow()
+    
+    // Add this method to get walks by status
+    fun getWalksByStatus(status: WalkStatus?): LiveData<List<Walk>> {
+        return if (status == null) {
+            repository.getAllWalks().asLiveData()
+        } else {
+            repository.getWalksByStatus(status).asLiveData()
+        }
+    }
+    
+    // Add this method to your PawPatrolViewModel class
+    suspend fun deleteWalk(walk: Walk) {
+        repository.deleteWalk(walk)
     }
 }
 

@@ -85,7 +85,7 @@ class PawPatrolRepository @Inject constructor(
 
     // Walk operations
     override suspend fun getWalkWithDogs(walkId: Long): WalkWithDogs? {
-        return database.walkDao().getWalkWithDogs(walkId)
+        return database.walkDao().getWalkById(walkId)  // Changed from getWalkWithDogs to getWalkById
     }
 
     override suspend fun insertWalk(walk: Walk): Long {
@@ -96,8 +96,18 @@ class PawPatrolRepository @Inject constructor(
         database.walkDao().updateWalk(walk)
     }
 
+    // Add the missing methods to your PawPatrolRepository class
+    // Fix the missing methods to use database.walkDao() instead of walkDao
     override suspend fun insertWalkDogCrossRefs(crossRefs: List<WalkDogCrossRef>) {
         database.walkDao().insertWalkDogCrossRefs(crossRefs)
+    }
+
+    override suspend fun deleteWalk(walk: Walk) {
+        database.walkDao().deleteWalk(walk)
+    }
+
+    override suspend fun deleteWalkDogCrossRefsByWalkId(walkId: Long) {
+        database.walkDao().deleteWalkDogCrossRefsByWalkId(walkId)
     }
 
     override fun getAllWalks(): Flow<List<Walk>> {
@@ -110,6 +120,11 @@ class PawPatrolRepository @Inject constructor(
         return database.walkDao().getWalksByStatus(status).map { walkWithDogsList ->
             walkWithDogsList.map { it.walk }
         }
+    }
+    
+    // Add this method to get a walk by ID
+    override suspend fun getWalkById(walkId: Long): Walk? {
+        return database.walkDao().getWalkById(walkId)?.walk
     }
     
     // Transaction support

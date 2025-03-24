@@ -5,7 +5,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.setFragmentResult
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -58,27 +60,94 @@ class WalkListFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        
+        // Initialize walkAdapter first
         setupRecyclerView()
+        
+        // Then call loadWalks to load the data
         loadWalks()
+        
+        // The existing code with viewModel.getWalksByStatus can stay as an alternative way to load walks
+        viewModel.getWalksByStatus(walkStatus).observe(viewLifecycleOwner) { walks ->
+            if (walks.isEmpty()) {
+                binding.tvEmpty.visibility = View.VISIBLE
+                binding.recyclerView.visibility = View.GONE
+            } else {
+                binding.tvEmpty.visibility = View.GONE
+                binding.recyclerView.visibility = View.VISIBLE
+                walkAdapter.submitList(walks)  // Now using walkAdapter instead of adapter
+            }
+            
+            // Log the number of walks for debugging
+            android.util.Log.d("WalkListFragment", "Loaded ${walks.size} walks with status $walkStatus")
+        }
     }
 
     private fun setupRecyclerView() {
         walkAdapter = WalkAdapter(
             onWalkClick = { walk ->
-                // Handle walk click
+                // When a walk is clicked, send the ID to the parent fragment
+                // Convert the walkId to a String before passing it to bundleOf
+                setFragmentResult("selected_walk", bundleOf("walk_id" to walk.walkId.toString()))
             },
             onCompleteClick = { walk ->
                 // Handle complete click
+                viewModel.updateWalk(walk.copy(status = WalkStatus.COMPLETED))
+                // Refresh the list
+                loadWalks()
             },
             onCancelClick = { walk ->
                 showCancelWalkDialog(walk)
+            },
+            onDeleteClick = { walk ->
+                showDeleteWalkDialog(walk)
+            },
+            onEditClick = { walk ->
+                // Navigate to edit walk screen or show edit dialog
+                showEditWalkDialog(walk)
             }
         )
-
+    
         binding.recyclerView.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = walkAdapter
         }
+    }
+
+    // Add these new methods to handle delete and edit actions
+    private fun showDeleteWalkDialog(walk: Walk) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Delete Walk")
+            .setMessage("Are you sure you want to delete this walk? This action cannot be undone.")
+            .setPositiveButton("Delete") { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewModel.deleteWalk(walk)
+                    // Show confirmation
+                    android.widget.Toast.makeText(
+                        requireContext(),
+                        "Walk deleted",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showEditWalkDialog(walk: Walk) {
+        // For now, just show a toast message
+        // In a real implementation, you would navigate to an edit screen or show a dialog
+        android.widget.Toast.makeText(
+            requireContext(),
+            "Edit walk functionality coming soon",
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+        
+        // TODO: Implement proper edit functionality
+        // Example: Navigate to edit screen or show edit dialog
+        // findNavController().navigate(
+        //     WalkListFragmentDirections.actionWalkListFragmentToEditWalkFragment(walk.walkId)
+        // )
     }
 
     private fun loadWalks() {

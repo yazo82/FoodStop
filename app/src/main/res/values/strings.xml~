@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">PawPatrol</string>
+    <string name="customer_name_hint">Customer Name</string>
+    <string name="customer_phone_hint">Phone Number</string>
+    <string name="save_button_text">Save</string>
+    <string name="dog_name_hint">Dog Name</string>
+    <string name="phone_number">Phone Number</string>
+    <string name="customer_name">Customer Name</string>
+    <string name="dog_breed_hint">Dog Breed</string>
+    <string name="dog_age_hint">Age (optional)</string>
+    <string name="dog_weight_hint">Weight (kg, optional)</string>
+    <string name="dog_instructions_hint">Special Instructions</string>
+    <string name="enter_customer_data">Enter Customer Data</string>
+    <string name="enter_dog_data">Enter Dog Data</string>
+    <string name="enter_walk_info">Enter Walk Info</string>
+    <string name="enter_payment_info">Enter Payment Info</string>
+    <string name="home">Home</string>
+    <string name="data_entry">Data Entry</string>
+    <string name="view_details">View Details</string>
+    <string name="edit_details">Edit Details</string>
+    <string name="customer_id">Customer ID (Required)</string>
+    <string name="customer_name">Full Name (Required)</string>
+    <string name="phone_number">Phone Number (Required)</string>
+    <string name="email_address">Email Address (Optional)</string>
+    <string name="physical_address">Physical Address</string>
+    <string name="select_dogs">Select Dogs (Multiple)</string>
+    <string name="add_new_dog">Add New Dog</string>
+    <string name="hourly_rate">Hourly Rate (ZAR)</string>
+    <string name="save_customer">Save Customer</string>
+</resources>

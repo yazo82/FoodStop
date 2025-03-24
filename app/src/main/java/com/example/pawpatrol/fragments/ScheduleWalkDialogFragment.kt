@@ -214,36 +214,39 @@ class ScheduleWalkDialogFragment : DialogFragment() {
     }
     
     private fun saveWalk() {
-        val date = selectedDate
-        val time = selectedTime
-        
-        if (date == null || time == null) {
+        // Validate inputs
+        if (selectedDate == null || selectedTime == null) {
             showError("Please select date and time")
             return
         }
         
-        if (selectedDogs.size == 0) {
+        if (selectedDogs.isEmpty()) {
             showError("Please select at least one dog")
             return
         }
         
-        val notes = binding.etNotes.text.toString().trim()
-        val duration = getDurationMinutes()
+        // Check if the selected date/time is in the past
+        val now = java.time.LocalDateTime.now()
+        val walkDateTime = java.time.LocalDateTime.of(selectedDate, selectedTime)
+        val isPastWalk = walkDateTime.isBefore(now)
         
+        // Set the appropriate status based on whether it's in the past
+        val walkStatus = if (isPastWalk) WalkStatus.COMPLETED else WalkStatus.SCHEDULED
+        
+        // Create the walk object
+        val walk = Walk(
+            walkId = 0L, // Will be auto-generated
+            customerPhone = customerPhone,
+            walkDate = selectedDate!!,
+            walkTime = selectedTime!!,
+            duration = getDurationMinutes(),
+            notes = binding.etNotes.text.toString(),
+            status = walkStatus // Use the determined status
+        )
+        
+        // Save the walk
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                // Create the walk with all required parameters
-                val walk = Walk(
-                    walkId = 0,
-                    customerPhone = customerPhone,
-                    walkDate = date,
-                    walkTime = time,
-                    duration = duration,
-                    status = WalkStatus.SCHEDULED,
-                    notes = notes,
-                    completionNotes = ""  // Empty string instead of TODO()
-                )
-                
                 // Insert the walk and get the ID
                 val walkId = viewModel.insertWalk(walk)
                 
@@ -257,6 +260,13 @@ class ScheduleWalkDialogFragment : DialogFragment() {
                 
                 // Insert the relationships
                 viewModel.insertWalkDogCrossRefs(walkDogRefs)
+                
+                // If it was automatically marked as completed, show a message
+                if (isPastWalk) {
+                    android.widget.Toast.makeText(context, 
+                        "Walk was in the past and automatically marked as completed", 
+                        android.widget.Toast.LENGTH_LONG).show()
+                }
                 
                 // Close the dialog
                 dismiss()
