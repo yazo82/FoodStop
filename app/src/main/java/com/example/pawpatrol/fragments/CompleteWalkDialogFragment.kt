@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.pawpatrol.R
 import com.example.pawpatrol.databinding.DialogCompleteWalkBinding
 import com.example.pawpatrol.models.WalkStatus
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
@@ -89,7 +89,7 @@ class CompleteWalkDialogFragment : DialogFragment() {
                 binding.apply {
                     tvWalkDate.text = walk.walkDate.format(dateFormatter)
                     tvWalkTime.text = walk.walkTime.format(timeFormatter)
-                    tvDuration.text = "${walk.duration} minutes"
+                    tvDuration.text = "${walk.walkDuration} minutes"
                     
                     // Show customer info
                     val customer = viewModel.getCustomerByPhone(walk.customerPhone)

@@ -23,12 +23,20 @@ interface DogDao {
     @Query("SELECT * FROM dogs WHERE dogId = :dogId")
     suspend fun getDogById(dogId: String): Dog?
     
-    @Query("SELECT * FROM dogs WHERE ownerPhone = :ownerPhone")
+    // Change this query to use customerPhone instead of ownerPhone
+    @Query("SELECT * FROM dogs WHERE customerPhone = :ownerPhone")
     fun getDogsByOwner(ownerPhone: String): Flow<List<Dog>>
     
-    @Query("SELECT * FROM dogs WHERE ownerPhone = :ownerPhone")
+    // Also fix this query if it exists
+    @Query("SELECT * FROM dogs WHERE customerPhone = :ownerPhone")
     suspend fun getDogsByOwnerSync(ownerPhone: String): List<Dog>
     
     @Query("SELECT * FROM dogs ORDER BY name ASC")
     fun getAllDogs(): Flow<List<Dog>>
+    
+    /**
+     * Updates all dog owner references from oldOwnerPhone to newOwnerPhone
+     */
+    @Query("UPDATE dogs SET customerPhone = :newOwnerPhone WHERE customerPhone = :oldOwnerPhone")
+    suspend fun updateDogOwnerReferences(oldOwnerPhone: String, newOwnerPhone: String)
 }

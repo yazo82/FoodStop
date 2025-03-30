@@ -1,8 +1,10 @@
-package com.example.pawpatrol.viewmodel
+package com.example.pawpatrol.viewmodels
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.asLiveData
 import com.example.pawpatrol.data.repository.IPawPatrolRepository
 import com.example.pawpatrol.models.Customer
 import com.example.pawpatrol.models.Dog
@@ -18,12 +20,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.asLiveData
-
-
 
 @HiltViewModel
 class PawPatrolViewModel @Inject constructor(
@@ -46,7 +46,8 @@ class PawPatrolViewModel @Inject constructor(
                 _customerVerificationResult.value = result
             } catch (e: Exception) {
                 Log.e("PawPatrolViewModel", "Error fetching customer", e)
-                _customerVerificationResult.value = CustomerVerificationResult.Error("Verification error: ${e.message}")
+                _customerVerificationResult.value =
+                    CustomerVerificationResult.Error("Verification error: ${e.message}")
             }
         }
     }
@@ -157,18 +158,20 @@ class PawPatrolViewModel @Inject constructor(
             }
         }
     }
-    fun getDogsByOwner(ownerPhone: String) {
+
+
+    fun getDogsByOwner(customerPhone: String) {  // Changed from ownerPhone
         viewModelScope.launch {
             try {
-                repository.getDogsByOwner(ownerPhone).collect { dogs ->
+                repository.getDogsByOwner(customerPhone).collect { dogs ->
                     _dogs.value = dogs
-                    _customerDogs.value = dogs  // Also update the customerDogs StateFlow
+                    _customerDogs.value = dogs
                     Log.d("PawPatrolViewModel", "Updated customerDogs with ${dogs.size} dogs")
                 }
             } catch (e: Exception) {
                 Log.e("PawPatrolViewModel", "Error fetching dogs for owner", e)
                 _dogs.value = emptyList()
-                _customerDogs.value = emptyList()  // Also clear customerDogs on error
+                _customerDogs.value = emptyList()
             }
         }
     }
@@ -222,6 +225,19 @@ class PawPatrolViewModel @Inject constructor(
         }
     }
     
+    // Add this method to get all dogs
+    fun getDogs() = repository.getAllDogs()
+    
+    // Add this method to get all walk-dog cross references
+    fun getWalkDogs(): Flow<List<WalkDogCrossRef>> {
+        return repository.getAllWalkDogCrossRefs()
+    }
+    
+    // Add this method to get all customers
+    fun getCustomers(): Flow<List<Customer>> {
+        return repository.getAllCustomers()
+    }
+    
     // Fix validateDogInput method
     fun validateDogInput(
         name: String,
@@ -250,7 +266,7 @@ class PawPatrolViewModel @Inject constructor(
                 
                 val dogWithId = dog.copy(
                     dogId = finalDogId,
-                    ownerPhone = customer.phone
+                    customerPhone = customer.phone
                 )
     
                 repository.insertDog(dogWithId)
@@ -308,6 +324,10 @@ class PawPatrolViewModel @Inject constructor(
     }
     
     // Add this method if it doesn't exist
+    fun getPendingPayments() = repository.getPendingPayments()
+    suspend fun updateCustomer(customer: Customer) {
+        repository.updateCustomer(customer)
+    }
     fun updateWalk(walkId: String, status: WalkStatus) {
         viewModelScope.launch {
             try {
@@ -342,10 +362,106 @@ class PawPatrolViewModel @Inject constructor(
         }
     }
     
-    // Add this method to your PawPatrolViewModel class
+    // Add these methods to your PawPatrolViewModel class if they don't exist
+    
+    suspend fun createWalk(
+        customerPhone: String,
+        walkDate: LocalDate,
+        walkTime: String,
+        walkDuration: Int,
+        status: WalkStatus,
+        notes: String,
+        dogIds: List<String>
+    ) {
+        try {
+            // Create the walk
+            val walk = Walk(
+                walkId = 0, // This will be auto-generated
+                customerPhone = customerPhone,
+                walkDate = walkDate,
+                walkTime = walkTime,
+                walkDuration = walkDuration,
+                status = status,
+                notes = notes
+            )
+            
+            // Insert the walk and get the generated ID
+            val walkId = repository.insertWalk(walk)
+            
+            // Create walk-dog relationships
+            val crossRefs = dogIds.mapNotNull { dogId ->
+                val dogIdLong = dogId.toLongOrNull() ?: return@mapNotNull null
+                WalkDogCrossRef(walkId = walkId, dogId = dogIdLong)
+            }
+            
+            if (crossRefs.isNotEmpty()) {
+                repository.insertWalkDogCrossRefs(crossRefs)
+            }
+        } catch (e: Exception) {
+            Log.e("PawPatrolViewModel", "Error creating walk", e)
+            throw e
+        }
+    }
+    
+    suspend fun updateWalk(
+        walkId: String,
+        customerPhone: String,
+        walkDate: LocalDate,
+        walkTime: String,
+        walkDuration: Int,
+        status: WalkStatus,
+        notes: String,
+        dogIds: List<String>
+    ) {
+        try {
+            // Convert walkId to Long
+            val walkIdLong = walkId.toLongOrNull() ?: throw IllegalArgumentException("Invalid walk ID")
+            
+            // Get the current walk
+            val currentWalk = repository.getWalkById(walkIdLong) ?: throw IllegalArgumentException("Walk not found")
+            
+            // Update the walk
+            val updatedWalk = currentWalk.copy(
+                customerPhone = customerPhone,
+                walkDate = walkDate,
+                walkTime = walkTime,
+                walkDuration = walkDuration,
+                status = status,
+                notes = notes
+            )
+            repository.updateWalk(updatedWalk)
+            
+            // Delete existing walk-dog relationships
+            repository.deleteWalkDogCrossRefsByWalkId(walkIdLong)
+            
+            // Create new walk-dog relationships
+            val crossRefs = dogIds.mapNotNull { dogId ->
+                val dogIdLong = dogId.toLongOrNull() ?: return@mapNotNull null
+                WalkDogCrossRef(walkId = walkIdLong, dogId = dogIdLong)
+            }
+            
+            if (crossRefs.isNotEmpty()) {
+                repository.insertWalkDogCrossRefs(crossRefs)
+            }
+        } catch (e: Exception) {
+            Log.e("PawPatrolViewModel", "Error updating walk", e)
+            throw e
+        }
+    }
     suspend fun deleteWalk(walk: Walk) {
         repository.deleteWalk(walk)
     }
+    suspend fun updateCustomerReferences(oldPhone: String, newPhone: String) {
+        repository.updateCustomerReferences(oldPhone, newPhone)
+    }
+    
+    suspend fun deleteCustomerByPhone(phone: String) {
+        repository.deleteCustomerByPhone(phone)
+    }
+    // Add a direct method to get customer by phone without using Flow
+        suspend fun getCustomerByPhoneDirectly(phone: String): Customer? {
+            return repository.getCustomerByPhoneDirectly(phone)
+        }
 }
 
 // Keep these classes outside the ViewModel class

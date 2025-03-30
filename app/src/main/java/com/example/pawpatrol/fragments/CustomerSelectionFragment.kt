@@ -9,7 +9,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.pawpatrol.adapters.CustomerAdapter
 import com.example.pawpatrol.databinding.FragmentCustomerSelectionBinding
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import kotlinx.coroutines.launch
 
 class CustomerSelectionFragment : Fragment() {

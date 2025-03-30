@@ -2,7 +2,6 @@ package com.example.pawpatrol.fragments
 
 import android.app.Dialog
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,6 @@ import android.view.Window
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -22,7 +20,7 @@ import com.example.pawpatrol.adapters.CustomerAdapter
 import com.example.pawpatrol.databinding.FragmentWalkInfoBinding
 import com.example.pawpatrol.models.Customer
 import com.example.pawpatrol.models.WalkStatus
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch

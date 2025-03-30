@@ -10,7 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.pawpatrol.R
 import com.example.pawpatrol.databinding.DialogWalkDetailsBinding
 import com.example.pawpatrol.models.WalkStatus
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
@@ -79,7 +79,24 @@ class WalkDetailsDialogFragment : DialogFragment() {
                 binding.apply {
                     tvWalkDate.text = walk.walkDate.format(dateFormatter)
                     tvWalkTime.text = walk.walkTime.format(timeFormatter)
-                    tvDuration.text = "${walk.duration} minutes"
+                    // Change duration to walkDuration (line 82)
+                    binding.tvDuration.text = "${walk.walkDuration} minutes"
+                    
+                    // Add the missing IN_PROGRESS branch (line 86)
+                    when (walk.status) {
+                        WalkStatus.SCHEDULED -> {
+                            binding.tvStatus.text = "Scheduled"
+                        }
+                        WalkStatus.COMPLETED -> {
+                            binding.tvStatus.text = "Completed"
+                        }
+                        WalkStatus.CANCELLED -> {
+                            binding.tvStatus.text = "Cancelled"
+                        }
+                        WalkStatus.IN_PROGRESS -> {
+                            binding.tvStatus.text = "In Progress"
+                        }
+                    }
                     tvStatus.text = walk.status.name
                     
                     // Set status color
@@ -87,6 +104,7 @@ class WalkDetailsDialogFragment : DialogFragment() {
                         WalkStatus.SCHEDULED -> tvStatus.setTextColor(requireContext().getColor(R.color.scheduled))
                         WalkStatus.COMPLETED -> tvStatus.setTextColor(requireContext().getColor(R.color.completed))
                         WalkStatus.CANCELLED -> tvStatus.setTextColor(requireContext().getColor(R.color.cancelled))
+                        WalkStatus.IN_PROGRESS -> TODO()
                     }
                     
                     // Show customer info

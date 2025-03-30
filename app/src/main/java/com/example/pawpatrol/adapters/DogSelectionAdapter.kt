@@ -8,13 +8,10 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.pawpatrol.databinding.ItemDogSelectionBinding
 import com.example.pawpatrol.models.Dog
 
-class DogSelectionAdapter(
-    private val onDogSelectionChanged: (Dog, Boolean) -> Unit
-) : ListAdapter<Dog, DogSelectionAdapter.DogSelectionViewHolder>(DogDiffCallback()) {
-
-    // Use Long instead of String to match Dog.dogId type
-    private val selectedDogs = mutableSetOf<Long>()
-
+class DogSelectionAdapter : ListAdapter<Dog, DogSelectionAdapter.DogSelectionViewHolder>(DogDiffCallback()) {
+    
+    private val selectedDogs = mutableSetOf<Dog>()
+    
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DogSelectionViewHolder {
         val binding = ItemDogSelectionBinding.inflate(
             LayoutInflater.from(parent.context),
@@ -23,51 +20,54 @@ class DogSelectionAdapter(
         )
         return DogSelectionViewHolder(binding)
     }
-
+    
     override fun onBindViewHolder(holder: DogSelectionViewHolder, position: Int) {
-        holder.bind(getItem(position))
+        val dog = getItem(position)
+        holder.bind(dog, selectedDogs.contains(dog))
     }
-
-    inner class DogSelectionViewHolder(private val binding: ItemDogSelectionBinding) :
+    
+    fun getSelectedDogs(): List<Dog> {
+        return selectedDogs.toList()
+    }
+    
+    fun setSelectedDogs(dogs: List<Dog>) {
+        selectedDogs.clear()
+        selectedDogs.addAll(dogs)
+        notifyDataSetChanged()
+    }
+    
+    inner class DogSelectionViewHolder(private val binding: ItemDogSelectionBinding) : 
         RecyclerView.ViewHolder(binding.root) {
-
-        fun bind(dog: Dog) {
-            binding.apply {
-                checkboxDog.text = "${dog.name} (${dog.breed})"
-                // Fix type mismatch - both are now Long
-                checkboxDog.isChecked = selectedDogs.contains(dog.dogId)
-                
-                // Set additional info
-                tvDogSize.text = "Size: ${dog.size}"
-                if (dog.specialInstructions.isNotBlank()) {
-                    tvSpecialInstructions.text = "Instructions: ${dog.specialInstructions}"
+        
+        fun bind(dog: Dog, isSelected: Boolean) {
+            binding.tvDogName.text = dog.name
+            binding.tvDogBreed.text = dog.breed
+            binding.checkBox.isChecked = isSelected
+            
+            binding.root.setOnClickListener {
+                binding.checkBox.isChecked = !binding.checkBox.isChecked
+                if (binding.checkBox.isChecked) {
+                    selectedDogs.add(dog)
                 } else {
-                    tvSpecialInstructions.text = "No special instructions"
+                    selectedDogs.remove(dog)
                 }
-                
-                // Handle checkbox changes
-                checkboxDog.setOnCheckedChangeListener { _, isChecked ->
-                    if (isChecked) {
-                        selectedDogs.add(dog.dogId)
-                    } else {
-                        selectedDogs.remove(dog.dogId)
-                    }
-                    onDogSelectionChanged(dog, isChecked)
-                }
-                
-                // Make the whole item clickable
-                root.setOnClickListener {
-                    checkboxDog.isChecked = !checkboxDog.isChecked
+            }
+            
+            binding.checkBox.setOnCheckedChangeListener { _, isChecked ->
+                if (isChecked) {
+                    selectedDogs.add(dog)
+                } else {
+                    selectedDogs.remove(dog)
                 }
             }
         }
     }
-
+    
     private class DogDiffCallback : DiffUtil.ItemCallback<Dog>() {
         override fun areItemsTheSame(oldItem: Dog, newItem: Dog): Boolean {
             return oldItem.dogId == newItem.dogId
         }
-
+        
         override fun areContentsTheSame(oldItem: Dog, newItem: Dog): Boolean {
             return oldItem == newItem
         }

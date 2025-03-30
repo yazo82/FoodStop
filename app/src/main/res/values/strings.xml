@@ -73,6 +73,15 @@
     <string name="no">No</string>
     <!-- Add this line to your strings.xml file -->
     <string name="add_dog">Add Dog</string>
+    <string name="loading">Loading...</string>
     <!-- Add this line to your strings.xml file -->
     <string name="edit_dog">Edit dog</string>
+    <!-- Add this string array for walk durations -->
+    <string-array name="walk_durations">
+        <item>30 minutes</item>
+        <item>45 minutes</item>
+        <item>60 minutes</item>
+        <item>90 minutes</item>
+        <item>120 minutes</item>
+    </string-array>
 </resources>

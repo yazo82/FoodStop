@@ -11,19 +11,18 @@ import androidx.room.PrimaryKey
         ForeignKey(
             entity = Customer::class,
             parentColumns = ["phone"],
-            childColumns = ["ownerPhone"],
+            childColumns = ["customerPhone"],
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("ownerPhone")]
+    indices = [Index("customerPhone")]
 )
 data class Dog(
     @PrimaryKey
-    val dogId: Long, // This is Long, not String
+    val dogId: Long,
     val name: String,
     val breed: String,
     val size: String,
-    val ownerPhone: String,
-    val specialInstructions: String = ""
-    // Note: There's no 'age' field here
+    val customerPhone: String,
+    val specialInstructions: String = "" // Added this property with a default empty string
 )

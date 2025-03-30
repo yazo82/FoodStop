@@ -13,13 +13,15 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import com.example.pawpatrol.R
 import com.example.pawpatrol.databinding.FragmentCustomerDataEntryBinding
 import com.example.pawpatrol.models.Customer
-import com.example.pawpatrol.viewmodel.CustomerVerificationResult
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
-import com.example.pawpatrol.viewmodel.SaveResult
+import com.example.pawpatrol.viewmodels.CustomerVerificationResult
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.SaveResult
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -30,6 +32,8 @@ class CustomerDataEntryFragment : Fragment() {
     private var isVerificationInProgress = false
     private var verificationJob: kotlinx.coroutines.Job? = null
     private var customerSearchDialog: AlertDialog? = null
+    private var isEditMode = false
+    private var originalPhone = ""
     
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -39,17 +43,145 @@ class CustomerDataEntryFragment : Fragment() {
         _binding = FragmentCustomerDataEntryBinding.inflate(inflater, container, false)
         return binding.root
     }
+    
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        
+        // Set up toolbar
+        setupToolbar()
+        
+        // Check if we're in edit mode and get customer data from arguments
+        arguments?.let { args ->
+            val customerPhone = args.getString("customerPhone")
+            isEditMode = args.getBoolean("isEditMode", false)
+            
+            if (customerPhone != null) {
+                originalPhone = customerPhone
+                
+                // If we have all customer data in arguments, use it directly
+                if (isEditMode && args.containsKey("customerName")) {
+                    // Pre-fill fields with data from arguments
+                    binding.etPhone.setText(customerPhone)
+                    binding.etName.setText(args.getString("customerName"))
+                    binding.etEmail.setText(args.getString("customerEmail"))
+                    binding.etAddress.setText(args.getString("customerAddress"))
+                } else {
+                    // Otherwise, load customer data from database
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        try {
+                            // Try a different approach - get the customer directly
+                            val customer = viewModel.getCustomerByPhoneDirectly(customerPhone)
+                            if (customer != null) {
+                                binding.etPhone.setText(customer.phone)
+                                binding.etName.setText(customer.name)
+                                binding.etEmail.setText(customer.email)
+                                binding.etAddress.setText(customer.address)
+                            }
+                        } catch (e: Exception) {
+                            Log.e("CustomerDataEntry", "Error loading customer data: ${e.message}")
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Setup other views
         setupViews()
+        
+        // Observe save results
         observeSaveResult()
     }
     
-    private fun setupViews() {
-        binding.btnSave.setOnClickListener {
-            saveCustomer()
+    private fun setupToolbar() {
+        binding.toolbar.apply {
+            // Set navigation icon click listener (back button)
+            setNavigationOnClickListener {
+                findNavController().popBackStack()
+            }
+            
+            // Inflate menu with save icon
+            inflateMenu(R.menu.menu_save)
+            
+            // Set save icon click listener
+            setOnMenuItemClickListener { menuItem ->
+                when (menuItem.itemId) {
+                    R.id.action_save -> {
+                        saveCustomer()
+                        true
+                    }
+                    else -> false
+                }
+            }
         }
+    }
     
+    private fun saveCustomer() {
+        // Get values from form
+        val phone = binding.etPhone.text.toString().trim()
+        val name = binding.etName.text.toString().trim()
+        val email = binding.etEmail.text.toString().trim()
+        val address = binding.etAddress.text.toString().trim()
+        
+        // Validate input
+        if (phone.isEmpty() || name.isEmpty()) {
+            Toast.makeText(requireContext(), "Phone and name are required", Toast.LENGTH_SHORT).show()
+            return
+        }
+        
+        // Create customer object
+        val customer = Customer(
+            phone = phone,
+            name = name,
+            email = email,
+            address = address
+        )
+        
+        // Save customer using the approach from ViewDetailsFragment
+        if (isEditMode && phone != originalPhone) {
+            // If phone number changed, handle as special case
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    // First update all references to the old phone number
+                    viewModel.updateCustomerReferences(originalPhone, phone)
+                    // Then delete the old customer and insert the new one
+                    viewModel.deleteCustomerByPhone(originalPhone)
+                    viewModel.insertCustomer(customer)
+                    
+                    Toast.makeText(requireContext(), "Customer updated successfully", Toast.LENGTH_SHORT).show()
+                    // Navigate back
+                    findNavController().popBackStack()
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else if (isEditMode) {
+            // Just update the existing customer
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    viewModel.updateCustomer(customer)
+                    Toast.makeText(requireContext(), "Customer updated successfully", Toast.LENGTH_SHORT).show()
+                    // Navigate back
+                    findNavController().popBackStack()
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        } else {
+            // Insert new customer
+            viewLifecycleOwner.lifecycleScope.launch {
+                try {
+                    viewModel.insertCustomer(customer)
+                    Toast.makeText(requireContext(), "Customer saved successfully", Toast.LENGTH_SHORT).show()
+                    // Navigate back
+                    findNavController().popBackStack()
+                } catch (e: Exception) {
+                    Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    
+    private fun setupViews() {
         // Configure phone input
         binding.etPhone.inputType = android.text.InputType.TYPE_CLASS_NUMBER
         binding.etPhone.filters = arrayOf(android.text.InputFilter.LengthFilter(10))
@@ -85,6 +217,7 @@ class CustomerDataEntryFragment : Fragment() {
             }
         }
     }
+    
     private fun verifyCustomer(phone: String) {
         if (isVerificationInProgress) return
         isVerificationInProgress = true
@@ -110,50 +243,54 @@ class CustomerDataEntryFragment : Fragment() {
                 // Use the viewModel to verify the phone number
                 viewModel.startCustomerVerification(phone)
                 
-                // Observe the verification result - explicitly specify the type parameter
-                viewModel.customerVerificationResult.collect { result: CustomerVerificationResult? ->
-                    // Check if we're still attached to the activity
-                    if (!isAdded) {
-                        searchDialog.dismiss()
-                        customerSearchDialog = null
-                        return@collect
-                    }
-                    
-                    // Process the result
-                    when (result) {
-                        is CustomerVerificationResult.Found -> {
-                            Log.d("Navigation", "Customer verified: ${result.customer.phone}")
-                            searchDialog.dismiss()
-                            customerSearchDialog = null
+                // Observe the verification result
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewModel.customerVerificationResult.collectLatest { result ->
+                        if (result != null) {
+                            // Check if we're still attached to the activity
+                            if (!isAdded) {
+                                searchDialog.dismiss()
+                                customerSearchDialog = null
+                                return@collectLatest
+                            }
                             
-                            // Navigate to dog entry
-                            val action = CustomerDataEntryFragmentDirections.actionCustomerDataEntryFragmentToDogDataEntryFragment(
-                                ownerPhone = result.customer.phone,
-                                dogId = null
-                            )
-                            findNavController().navigate(action)
-                            
-                            // Reset the verification result
-                            viewModel.resetCustomerVerification()
-                        }
-                        is CustomerVerificationResult.NotFound -> {
-                            searchDialog.dismiss()
-                            customerSearchDialog = null
-                            showCustomerNotFoundDialog(phone)
-                            
-                            // Reset the verification result
-                            viewModel.resetCustomerVerification()
-                        }
-                        is CustomerVerificationResult.Error -> {
-                            searchDialog.dismiss()
-                            customerSearchDialog = null
-                            showError("Error: ${result.message}")
-                            
-                            // Reset the verification result
-                            viewModel.resetCustomerVerification()
-                        }
-                        null -> {
-                            // Initial state, do nothing
+                            // Process the result
+                            when (result) {
+                                is CustomerVerificationResult.Found -> {
+                                    Log.d("Navigation", "Customer verified: ${result.customer.phone}")
+                                    searchDialog.dismiss()
+                                    customerSearchDialog = null
+                                    
+                                    // Navigate to dog entry
+                                    val action = CustomerDataEntryFragmentDirections.actionCustomerDataEntryFragmentToDogDataEntryFragment(
+                                        ownerPhone = result.customer.phone,
+                                        dogId = null
+                                    )
+                                    findNavController().navigate(action)
+                                    
+                                    // Reset the verification result
+                                    viewModel.resetCustomerVerification()
+                                }
+                                is CustomerVerificationResult.NotFound -> {
+                                    searchDialog.dismiss()
+                                    customerSearchDialog = null
+                                    showCustomerNotFoundDialog(phone)
+                                    
+                                    // Reset the verification result
+                                    viewModel.resetCustomerVerification()
+                                }
+                                is CustomerVerificationResult.Error -> {
+                                    searchDialog.dismiss()
+                                    customerSearchDialog = null
+                                    showError("Error: ${result.message}")
+                                    
+                                    // Reset the verification result
+                                    viewModel.resetCustomerVerification()
+                                }
+                                null -> {
+                                    // Initial state, do nothing
+                                }
+                            }
                         }
                     }
                 }
@@ -173,24 +310,6 @@ class CustomerDataEntryFragment : Fragment() {
             } finally {
                 isVerificationInProgress = false
             }
-        }
-    }
-   
-    private fun saveCustomer() {
-        val name = binding.etName.text.toString().trim()
-        // Fix the String? to String conversion
-        val phone = binding.etPhone.text.toString()
-        val email = binding.etEmail.text.toString().trim()
-        val address = binding.etAddress.text.toString().trim()
-    
-        if (validateInput(name, phone, address)) {
-            val customer = Customer(
-                name = name,
-                phone = phone,
-                email = email.ifBlank { null },
-                address = address
-            )
-            viewModel.insertCustomer(customer)
         }
     }
     
@@ -221,21 +340,28 @@ class CustomerDataEntryFragment : Fragment() {
     
     private fun observeSaveResult() {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.saveResult.collect { result ->
-                when (result) {
-                    is SaveResult.Success -> {
-                        showToast("Customer saved successfully")
-                        delay(100) // Small delay to ensure database operation completes
-                        
-                        // Navigate back to DataEntryFragment instead of to DogDataEntryFragment
-                        findNavController().navigate(
-                            CustomerDataEntryFragmentDirections.actionCustomerDataEntryFragmentToDataEntryFragment()
-                        )
-                    }
-                    is SaveResult.Error -> {
-                        showToast(result.message)
+            try {
+                // Use collectLatest instead of collect
+                viewModel.saveResult.collectLatest { result ->
+                    if (result != null) {
+                        when (result) {
+                            is SaveResult.Success -> {
+                                showToast("Customer saved successfully")
+                                delay(100) // Small delay to ensure database operation completes
+                                
+                                // Navigate back to DataEntryFragment instead of to DogDataEntryFragment
+                                findNavController().navigate(
+                                    CustomerDataEntryFragmentDirections.actionCustomerDataEntryFragmentToDataEntryFragment()
+                                )
+                            }
+                            is SaveResult.Error -> {
+                                showToast(result.message)
+                            }
+                        }
                     }
                 }
+            } catch (e: Exception) {
+                Log.e("SaveResult", "Error collecting save result", e)
             }
         }
     }
@@ -276,7 +402,7 @@ class CustomerDataEntryFragment : Fragment() {
             Log.e("CustomerDataEntry", "Error showing error message: ${e.message}")
         }
     }
-    // Also add this to your onDestroyView method
+    
     override fun onDestroyView() {
         super.onDestroyView()
         isVerificationInProgress = false

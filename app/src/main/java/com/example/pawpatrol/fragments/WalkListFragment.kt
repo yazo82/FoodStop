@@ -11,12 +11,11 @@ import androidx.fragment.app.setFragmentResult
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.pawpatrol.R
 import com.example.pawpatrol.adapters.WalkAdapter
 import com.example.pawpatrol.databinding.FragmentWalkListBinding
 import com.example.pawpatrol.models.Walk
 import com.example.pawpatrol.models.WalkStatus
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -135,19 +134,11 @@ class WalkListFragment : Fragment() {
     }
 
     private fun showEditWalkDialog(walk: Walk) {
-        // For now, just show a toast message
-        // In a real implementation, you would navigate to an edit screen or show a dialog
-        android.widget.Toast.makeText(
-            requireContext(),
-            "Edit walk functionality coming soon",
-            android.widget.Toast.LENGTH_SHORT
-        ).show()
-        
-        // TODO: Implement proper edit functionality
-        // Example: Navigate to edit screen or show edit dialog
-        // findNavController().navigate(
-        //     WalkListFragmentDirections.actionWalkListFragmentToEditWalkFragment(walk.walkId)
-        // )
+        // Use the ScheduleWalkDialogFragment for editing
+        ScheduleWalkDialogFragment.newInstance(
+            customerPhone = walk.customerPhone,
+            walkId = walk.walkId.toString()
+        ).show(parentFragmentManager, "EditWalkDialog")
     }
 
     private fun loadWalks() {
@@ -206,7 +197,10 @@ class WalkListFragment : Fragment() {
             .setPositiveButton("Yes") { _, _ ->
                 // Update the walk status to CANCELLED
                 val cancelledWalk = walk.copy(status = WalkStatus.CANCELLED)
-                viewModel.updateWalk(cancelledWalk)
+                // Fix the updateWalk call - use viewLifecycleOwner.lifecycleScope.launch
+                viewLifecycleOwner.lifecycleScope.launch {
+                    viewModel.updateWalk(cancelledWalk)
+                }
             }
             .setNegativeButton("No", null)
             .show()
@@ -216,4 +210,10 @@ class WalkListFragment : Fragment() {
         super.onDestroyView()
         _binding = null
     }
+
+    // Inside your WalkListFragment, add this method to handle edit button clicks
+    
+    // Remove this incomplete method that's causing errors
+    // private function setupWalkItemClickListeners should be removed or properly implemented
+    // If you need this functionality, it should be part of the WalkAdapter instead
 }

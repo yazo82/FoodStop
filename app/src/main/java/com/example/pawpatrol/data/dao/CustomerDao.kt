@@ -28,4 +28,8 @@ interface CustomerDao {
     
     @Query("SELECT * FROM customers WHERE name LIKE :query OR phone LIKE :query OR address LIKE :query")
     fun searchCustomers(query: String): Flow<List<Customer>>
+
+    // Add this method to get a customer by phone synchronously
+    @Query("SELECT * FROM customers WHERE phone = :phone LIMIT 1")
+    suspend fun getCustomerByPhoneSync(phone: String): Customer?
 }

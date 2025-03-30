@@ -23,9 +23,8 @@ import com.example.pawpatrol.databinding.DialogCustomerDetailsBinding
 import com.example.pawpatrol.databinding.FragmentViewDetailsBinding
 import com.example.pawpatrol.models.Customer
 import com.example.pawpatrol.models.Dog
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -112,7 +111,7 @@ class ViewDetailsFragment : Fragment() {
 
     private fun navigateToEditDog(dog: Dog) {
         val action = ViewDetailsFragmentDirections.actionViewDetailsFragmentToDogDataEntryFragment(
-            ownerPhone = dog.ownerPhone,
+            ownerPhone = dog.customerPhone,
             dogId = dog.dogId.toString()
         )
         findNavController().navigate(action)
@@ -223,7 +222,7 @@ class ViewDetailsFragment : Fragment() {
         // Force refresh the dog list for this customer
         viewLifecycleOwner.lifecycleScope.launch {
             Log.d("ViewDetails", "Forcing refresh of dogs for customer: ${customer.phone}")
-            viewModel.getDogsByOwner(customer.phone)
+            viewModel.getDogsByOwner(customer.phone)  // Changed from ownerPhone
             
             // Observe dogs and update the UI
             viewModel.customerDogs.collect { dogs ->
@@ -258,6 +257,7 @@ class ViewDetailsFragment : Fragment() {
         // Refresh the dog list when returning to this fragment
         viewModel.selectedCustomer.value?.let { customer ->
             Log.d("ViewDetailsFragment", "Refreshing dog list for customer: ${customer.phone}")
+            // Change ownerPhone to customer.phone (line 115)
             viewModel.getDogsByOwner(customer.phone)
         }
     }
@@ -298,12 +298,17 @@ class ViewDetailsFragment : Fragment() {
         }
     }
 
+    // Update the navigateToEditCustomer method to pass more customer data
     private fun navigateToEditCustomer(customer: Customer) {
-        // Use a simpler navigation approach with Bundle
-        val bundle = Bundle().apply {
-            putString("customerPhone", customer.phone)
-        }
-        findNavController().navigate(R.id.customerDataEntryFragment, bundle)
+    // Create a bundle with all customer details
+    val bundle = Bundle().apply {
+    putString("customerPhone", customer.phone)
+    putString("customerName", customer.name)
+    putString("customerEmail", customer.email)
+    putString("customerAddress", customer.address)
+    putBoolean("isEditMode", true) // Flag to indicate edit mode
+    }
+    findNavController().navigate(R.id.customerDataEntryFragment, bundle)
     }
 
     private fun showDeleteConfirmationDialog(customer: Customer) {

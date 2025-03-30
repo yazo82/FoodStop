@@ -55,4 +55,15 @@ class Converters {
     fun toWalkStatus(statusString: String?): WalkStatus? {
         return statusString?.let { WalkStatus.valueOf(it) }
     }
+
+    // Make sure your date converters handle null values properly
+    @TypeConverter
+    fun fromTimestamp(value: Long?): LocalDate? {
+        return value?.let { LocalDate.ofEpochDay(it) }
+    }
+
+    @TypeConverter
+    fun dateToTimestamp(date: LocalDate?): Long? {
+        return date?.toEpochDay()
+    }
 }

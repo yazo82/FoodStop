@@ -94,17 +94,36 @@
             android:id="@+id/action_dataEntryFragment_to_paymentInfoFragment"
             app:destination="@id/paymentInfoFragment" />
     </fragment>
-    <!-- Find the fragment with id "walkInfoFragment" and update its class name -->
+    <!-- Remove the duplicate paymentInfoFragment entry (line 52-56) -->
+    
     <fragment
         android:id="@+id/walkInfoFragment"
         android:name="com.example.pawpatrol.fragments.WalkInfoFragment"
         android:label="Walk Information"
-        tools:layout="@layout/fragment_walk_info_entry" />
+        tools:layout="@layout/fragment_walk_info" />
+        
     <fragment
         android:id="@+id/paymentInfoFragment"
-        android:name="com.example.pawpatrol.fragments.PaymentInfoEntryFragment"
+        android:name="com.example.pawpatrol.fragments.PaymentInfoFragment"
         android:label="Payment Information"
-        tools:layout="@layout/fragment_payment_info_entry" />
+        tools:layout="@layout/fragment_payment_info">
+        
+        <action
+            android:id="@+id/action_paymentInfoFragment_to_paymentInfoEntryFragment"
+            app:destination="@id/paymentInfoEntryFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/paymentInfoEntryFragment"
+        android:name="com.example.pawpatrol.fragments.PaymentInfoEntryFragment"
+        android:label="Enter Payment"
+        tools:layout="@layout/fragment_payment_info_entry">
+        
+        <argument
+            android:name="customerPhone"
+            app:argType="string"
+            app:nullable="true" />
+    </fragment>
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.example.pawpatrol.fragments.HomeFragment"

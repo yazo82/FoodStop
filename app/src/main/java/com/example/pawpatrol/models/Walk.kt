@@ -8,6 +8,7 @@ import java.time.LocalTime
 
 enum class WalkStatus {
     SCHEDULED,
+    IN_PROGRESS,
     COMPLETED,
     CANCELLED
 }
@@ -15,19 +16,18 @@ enum class WalkStatus {
 @Entity(
     tableName = "walks",
     indices = [
-        Index("customerPhone"),
-        Index("status")
+        Index("customerPhone")
     ]
 )
 data class Walk(
-    @PrimaryKey(autoGenerate = true)
-    val walkId: Long = 0,
+    @PrimaryKey
+    val walkId: Long,
     val customerPhone: String,
     val walkDate: LocalDate,
-    val walkTime: LocalTime,
-    val duration: Int,  // in minutes
+    val walkTime: String,
+    val walkDuration: Int,
     val status: WalkStatus,
-    val notes: String = "",
+    val notes: String,  // Added comma here
     val completionNotes: String = ""
 )
 

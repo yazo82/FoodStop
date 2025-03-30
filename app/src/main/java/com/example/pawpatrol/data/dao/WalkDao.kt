@@ -22,7 +22,6 @@ interface WalkDao {
     @Update
     suspend fun updateWalk(walk: Walk)
     
-    // Add this method to your WalkDao interface
     @Delete
     suspend fun deleteWalk(walk: Walk)
     
@@ -33,7 +32,6 @@ interface WalkDao {
     suspend fun deleteWalkDogCrossRefsByWalkId(walkId: Long)
     
     @Transaction
-    // Add this method to your WalkDao
     @Query("SELECT * FROM walks WHERE walkId = :walkId")
     suspend fun getWalkById(walkId: Long): WalkWithDogs?
     
@@ -46,7 +44,8 @@ interface WalkDao {
     fun getAllWalks(): Flow<List<WalkWithDogs>>
     
     @Transaction
-    @Query("SELECT * FROM walks WHERE customerPhone = :customerPhone ORDER BY walkDate DESC, walkTime DESC")
+    // Fix the field names to match your Walk entity
+    @Query("SELECT * FROM walks WHERE customerPhone = :customerPhone ORDER BY walkDate DESC")
     fun getWalksByCustomer(customerPhone: String): Flow<List<WalkWithDogs>>
     
     @Transaction
@@ -56,4 +55,13 @@ interface WalkDao {
     @Transaction
     @Query("SELECT * FROM walks WHERE walkDate >= :today AND status = :status ORDER BY walkDate, walkTime")
     fun getUpcomingWalks(today: LocalDate, status: WalkStatus = WalkStatus.SCHEDULED): Flow<List<WalkWithDogs>>
+    
+    @Query("SELECT * FROM walk_dog_cross_ref")
+    fun getAllWalkDogCrossRefs(): Flow<List<WalkDogCrossRef>>
+    
+    /**
+     * Updates all walk customer references from oldCustomerPhone to newCustomerPhone
+     */
+    @Query("UPDATE walks SET customerPhone = :newCustomerPhone WHERE customerPhone = :oldCustomerPhone")
+    suspend fun updateWalkCustomerReferences(oldCustomerPhone: String, newCustomerPhone: String)
 }

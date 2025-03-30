@@ -5,19 +5,22 @@ import android.util.Log
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
-import com.example.pawpatrol.R
 import com.example.pawpatrol.databinding.ActivityMainBinding
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     val viewModel: PawPatrolViewModel by viewModels()
     private lateinit var binding: ActivityMainBinding
     private val TAG = "MainActivity"
+    private lateinit var loadingDialog: LoadingDialog
 
     override fun onCreate(savedInstanceState: Bundle?) {
         try {
@@ -32,6 +35,9 @@ class MainActivity : AppCompatActivity() {
             binding = ActivityMainBinding.inflate(layoutInflater)
             setContentView(binding.root)
             Log.d(TAG, "View binding initialized")
+            
+            // Initialize the loading dialog
+            loadingDialog = LoadingDialog(this)
             
             // Set up navigation
             try {
@@ -56,6 +62,21 @@ class MainActivity : AppCompatActivity() {
             Log.e(TAG, "Fatal error in onCreate: ${e.message}", e)
             // Fall back to simple layout if there's a fatal error
             setContentView(R.layout.activity_main_simple)
+        }
+    }
+    
+    // Example method to show loading during a long operation
+    private fun performLongOperation() {
+        // Show loading dialog
+        loadingDialog.show()
+        
+        // Simulate a long operation
+        lifecycleScope.launch {
+            // Your long-running task here
+            delay(2000) // Example delay
+            
+            // Hide loading dialog when done
+            loadingDialog.dismiss()
         }
     }
 }

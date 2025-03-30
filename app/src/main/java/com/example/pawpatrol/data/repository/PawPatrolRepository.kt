@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.example.pawpatrol.data.database.AppDatabase
 import com.example.pawpatrol.models.Customer
 import com.example.pawpatrol.models.Dog
+import com.example.pawpatrol.models.Payment
 import com.example.pawpatrol.models.Walk
 import com.example.pawpatrol.models.WalkDogCrossRef
 import com.example.pawpatrol.models.WalkStatus
@@ -17,7 +18,7 @@ import javax.inject.Singleton
 class PawPatrolRepository @Inject constructor(
     private val database: AppDatabase
 ) : IPawPatrolRepository {
-
+    
     // Customer operations
     override suspend fun insertCustomer(customer: Customer) {
         database.customerDao().insert(customer)
@@ -132,5 +133,103 @@ class PawPatrolRepository @Inject constructor(
         database.withTransaction {
             block()
         }
+    }
+
+    // Add these implementations to your existing repository class
+
+    // Payment methods
+    override suspend fun insertPayment(payment: Payment): Long {
+        return database.paymentDao().insertPayment(payment)
+    }
+    
+    override suspend fun updatePayment(payment: Payment) {
+        database.paymentDao().updatePayment(payment)
+    }
+    
+    override suspend fun deletePayment(payment: Payment) {
+        database.paymentDao().deletePayment(payment)
+    }
+    
+    override suspend fun getPaymentById(paymentId: Long): Payment? {
+        return database.paymentDao().getPaymentById(paymentId)
+    }
+    
+    override fun getPaymentsByWalk(walkId: Long): Flow<List<Payment>> {
+        return database.paymentDao().getPaymentsByWalk(walkId)
+    }
+    
+    override fun getPaymentsByCustomer(customerPhone: String): Flow<List<Payment>> {
+        return database.paymentDao().getPaymentsByCustomer(customerPhone)
+    }
+    
+    override fun getAllPayments(): Flow<List<Payment>> {
+        return database.paymentDao().getAllPayments()
+    }
+    
+    override fun getPaymentsByStatus(isPaid: Boolean): Flow<List<Payment>> {
+        return if (isPaid) {
+            // Fully paid payments (amountOutstanding <= 0)
+            database.paymentDao().getFullyPaidPayments()
+        } else {
+            // Outstanding payments (amountOutstanding > 0)
+            database.paymentDao().getOutstandingPayments()
+        }
+    }
+    
+    // Update these methods to correctly filter payments based on outstanding amounts
+    
+    override fun getPendingPayments(): Flow<List<Payment>> {
+        // Return payments where amountOutstanding > 0
+        return database.paymentDao().getAllPayments().map { payments ->
+            payments.filter { it.amountOutstanding > 0 }
+        }
+    }
+    
+    override fun getCompletedPayments(): Flow<List<Payment>> {
+        // Return payments where amountOutstanding <= 0
+        return database.paymentDao().getAllPayments().map { payments ->
+            payments.filter { it.amountOutstanding <= 0 }
+        }
+    }
+
+    // Add this method to implement the missing abstract function
+    override fun getWalksByCustomer(customerPhone: String): Flow<List<Walk>> {
+        return database.walkDao().getWalksByCustomer(customerPhone).map { walkWithDogsList ->
+            walkWithDogsList.map { it.walk }
+        }
+    }
+    
+    // Add this method to your PawPatrolRepository class
+    override fun getAllWalkDogCrossRefs(): Flow<List<WalkDogCrossRef>> {
+        return database.walkDao().getAllWalkDogCrossRefs()
+    }
+    
+    override suspend fun updateCustomerReferences(oldPhone: String, newPhone: String) {
+        database.withTransaction {
+            // Update dogs owner references
+            database.dogDao().updateDogOwnerReferences(oldPhone, newPhone)
+            
+            // Update walks customer references
+            database.walkDao().updateWalkCustomerReferences(oldPhone, newPhone)
+            
+            // Update payments customer references
+            database.paymentDao().updatePaymentCustomerReferences(oldPhone, newPhone)
+        }
+    }
+    
+    // Example of proper usage of 'it' in a lambda
+    override suspend fun deleteCustomerByPhone(phone: String) {
+        database.withTransaction {
+            val customer = database.customerDao().getCustomerByPhoneSync(phone)
+            // Here 'it' refers to the non-null customer inside the let lambda
+            customer?.let { nonNullCustomer ->
+                database.customerDao().delete(nonNullCustomer)
+            }
+        }
+    }
+    
+    // Add this method to implement the direct customer lookup
+    override suspend fun getCustomerByPhoneDirectly(phone: String): Customer? {
+        return database.customerDao().getCustomerByPhoneSync(phone)
     }
 }

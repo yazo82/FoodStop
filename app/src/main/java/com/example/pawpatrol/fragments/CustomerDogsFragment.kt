@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.pawpatrol.adapters.DogAdapter
 import com.example.pawpatrol.databinding.FragmentCustomerDogsBinding
 import com.example.pawpatrol.models.Dog
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
 import kotlinx.coroutines.launch
 
 class CustomerDogsFragment : Fragment() {

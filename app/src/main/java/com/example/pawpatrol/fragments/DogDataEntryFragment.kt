@@ -14,8 +14,8 @@ import androidx.navigation.fragment.findNavController
 import com.example.pawpatrol.R
 import com.example.pawpatrol.databinding.FragmentDogDataEntryBinding
 import com.example.pawpatrol.models.Dog
-import com.example.pawpatrol.viewmodel.PawPatrolViewModel
-import com.example.pawpatrol.viewmodel.SaveResult
+import com.example.pawpatrol.viewmodels.PawPatrolViewModel
+import com.example.pawpatrol.viewmodels.SaveResult
 import com.google.android.material.snackbar.Snackbar
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -50,14 +50,26 @@ class DogDataEntryFragment : Fragment() {
     
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        
+        // Setup toolbar with title and back button
+        binding.toolbar.setNavigationOnClickListener {
+            findNavController().navigateUp()
+        }
+        
+        // Add save button to toolbar
+        binding.toolbar.inflateMenu(R.menu.menu_dog_entry)
+        binding.toolbar.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                R.id.action_save_dog -> {
+                    saveDogData()
+                    true
+                }
+                else -> false
+            }
+        }
         val dogSizes = resources.getStringArray(R.array.dog_sizes)
         val adapter = ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, dogSizes)
         binding.spinnerDogSize.setAdapter(adapter)
-        
-        // Set up the save button click listener
-        binding.btnSave.setOnClickListener {
-            saveDogData()
-        }
         
         // Set initial visibility
         binding.tvLinkedCustomer.visibility = View.GONE
@@ -163,7 +175,7 @@ class DogDataEntryFragment : Fragment() {
             name = name,
             breed = breed,
             size = size,
-            ownerPhone = customer.phone,
+            customerPhone = customer.phone,  // Use customer.phone instead of undefined 'phone'
             specialInstructions = specialInstructions
         )
         
@@ -178,23 +190,7 @@ class DogDataEntryFragment : Fragment() {
         }
     }
 
-    private fun validateDog(dog: Dog): Boolean {
-        return when {
-            dog.name.isBlank() -> {
-                binding.etName.error = "Name is required"
-                false
-            }
-            dog.breed.isBlank() -> {
-                binding.etBreed.error = "Breed is required"
-                false
-            }
-            dog.ownerPhone.isBlank() -> {
-                showError("Owner phone is required")
-                false
-            }
-            else -> true
-        }
-    }
+    // Remove the validateDog function as it's not being used
 
     private fun getDogSize(): String {
         val selectedSize = binding.spinnerDogSize.text.toString()

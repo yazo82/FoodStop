@@ -12,7 +12,7 @@
         android:theme="@style/Theme.PawPatrol">
         
         <activity
-            android:name=".MainActivity"
+            android:name=".SplashActivity"
             android:exported="true"
             android:theme="@style/Theme.PawPatrol">
             <intent-filter>
@@ -21,17 +21,14 @@
             </intent-filter>
         </activity>
         
-        <!-- Provider for WorkManager initialization -->
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
+        <!-- Add MainActivity declaration here -->
+        <activity
+            android:name=".MainActivity"
             android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="androidx.work.WorkManagerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
-        </provider>
+            android:theme="@style/Theme.PawPatrol" />
+        
+        <!-- Other activities and providers -->
+        
     </application>
 
 </manifest>

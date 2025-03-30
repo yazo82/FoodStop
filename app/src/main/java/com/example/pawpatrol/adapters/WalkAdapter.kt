@@ -42,7 +42,8 @@ class WalkAdapter(
             binding.tvWalkDate.text = walk.walkDate.format(dateFormatter)
             binding.tvWalkTime.text = walk.walkTime.format(timeFormatter)
             // Fix: Use duration property instead of durationMinutes
-            binding.tvDuration.text = "${walk.duration} min"
+
+            binding.tvDuration.text = "${walk.walkDuration} minutes"
             
             // Set status-specific UI
             when (walk.status) {
@@ -61,6 +62,8 @@ class WalkAdapter(
                     binding.layoutScheduledButtons.visibility = View.GONE
                     binding.layoutCompletedButtons.visibility = View.VISIBLE
                 }
+
+                WalkStatus.IN_PROGRESS -> TODO()
             }
             
             // Set click listeners

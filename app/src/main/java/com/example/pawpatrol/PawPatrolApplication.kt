@@ -17,4 +17,16 @@ class PawPatrolApplication : Application(), Configuration.Provider {
             .setWorkerFactory(workerFactory)
             .build()
     }
+    
+    // Add try-catch block around database initialization
+    override fun onCreate() {
+        super.onCreate()
+        try {
+            // Initialize any components that might be causing issues
+            // If you have database initialization code here, wrap it in try-catch
+        } catch (e: Exception) {
+            e.printStackTrace()
+            // Log the error but allow the app to continue
+        }
+    }
 }
