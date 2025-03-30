@@ -88,8 +88,8 @@ class CustomerDataEntryFragment : Fragment() {
         // Setup other views
         setupViews()
         
-        // Observe save results
-        observeSaveResult()
+        // Remove this line - we're not using observeSaveResult anymore
+        // observeSaveResult()
     }
     
     private fun setupToolbar() {
@@ -136,6 +136,9 @@ class CustomerDataEntryFragment : Fragment() {
             address = address
         )
         
+        // Log the customer data being saved
+        Log.d("CustomerDataEntry", "Saving customer: $customer")
+        
         // Save customer using the approach from ViewDetailsFragment
         if (isEditMode && phone != originalPhone) {
             // If phone number changed, handle as special case
@@ -145,12 +148,16 @@ class CustomerDataEntryFragment : Fragment() {
                     viewModel.updateCustomerReferences(originalPhone, phone)
                     // Then delete the old customer and insert the new one
                     viewModel.deleteCustomerByPhone(originalPhone)
-                    viewModel.insertCustomer(customer)
+                    val result = viewModel.insertCustomer(customer)
+                    Log.d("CustomerDataEntry", "Insert result: $result")
                     
                     Toast.makeText(requireContext(), "Customer updated successfully", Toast.LENGTH_SHORT).show()
+                    // Add a small delay to ensure database operation completes
+                    delay(200)
                     // Navigate back
                     findNavController().popBackStack()
                 } catch (e: Exception) {
+                    Log.e("CustomerDataEntry", "Error updating customer: ${e.message}", e)
                     Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -158,11 +165,16 @@ class CustomerDataEntryFragment : Fragment() {
             // Just update the existing customer
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    viewModel.updateCustomer(customer)
+                    val result = viewModel.updateCustomer(customer)
+                    Log.d("CustomerDataEntry", "Update result: $result")
+                    
                     Toast.makeText(requireContext(), "Customer updated successfully", Toast.LENGTH_SHORT).show()
+                    // Add a small delay to ensure database operation completes
+                    delay(200)
                     // Navigate back
                     findNavController().popBackStack()
                 } catch (e: Exception) {
+                    Log.e("CustomerDataEntry", "Error updating customer: ${e.message}", e)
                     Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -170,11 +182,18 @@ class CustomerDataEntryFragment : Fragment() {
             // Insert new customer
             viewLifecycleOwner.lifecycleScope.launch {
                 try {
-                    viewModel.insertCustomer(customer)
+                    val result = viewModel.insertCustomer(customer)
+                    Log.d("CustomerDataEntry", "Insert result: $result")
+                    
                     Toast.makeText(requireContext(), "Customer saved successfully", Toast.LENGTH_SHORT).show()
-                    // Navigate back
-                    findNavController().popBackStack()
+                    // Add a small delay to ensure database operation completes
+                    delay(200)
+                    // Navigate back to DataEntryFragment instead of just popping back
+                    findNavController().navigate(
+                        CustomerDataEntryFragmentDirections.actionCustomerDataEntryFragmentToDataEntryFragment()
+                    )
                 } catch (e: Exception) {
+                    Log.e("CustomerDataEntry", "Error inserting customer: ${e.message}", e)
                     Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -338,6 +357,7 @@ class CustomerDataEntryFragment : Fragment() {
         return true
     }
     
+    // Remove this entire method
     private fun observeSaveResult() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
